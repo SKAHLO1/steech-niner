@@ -1,0 +1,44 @@
+# Self-test for this repository: builds the labeled demo scorer and checks that the
+# seeded regression is caught. Subnet repositories use the composite action instead;
+# see docs/INTEGRATION.md ("Use it on your pull requests").
+name: Steech Niner
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  engine:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - name: Install pinned engine
+        run: |
+          python -m pip install --quiet -r engine/requirements.lock
+          python -m pip install --quiet --no-deps -e engine
+      - name: Demo pipeline (compare, reduce, export, test matrix, bundle verify)
+        run: steech demo run
+      - name: Engine tests
+        run: python -m pytest -q engine/tests
+      - name: PR check on the seeded regression (must fail with policy_failed)
+        run: |
+          set +e
+          steech ci --repo examples/speed-scorer-repo --base main --proposed example/seeded-regression \
+            --dataset examples/demo/dataset.json --state examples/demo/initial_state.json \
+            --config examples/demo/config.json --seed 7 --policy examples/demo/policy.json \
+            --run-id ci-seeded --out steech-report.json --summary "$GITHUB_STEP_SUMMARY"
+          test $? -eq 1
+      - name: Verify the replay bundle independently
+        run: steech verify web/data/bundles/run-001.bundle.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: steech-report
+          path: |
+            steech-report.json
+            web/data/bundles/run-001.bundle.json

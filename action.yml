@@ -1,0 +1,53 @@
+name: Steech Niner replay
+description: Replay recorded validator work through a pull request's base and head scorer revisions and fail on reward-policy violations.
+inputs:
+  dataset: { description: Replay dataset (steech.replay/v1), required: true }
+  state: { description: Initial scoring state JSON, required: true }
+  config: { description: Scorer configuration JSON, required: true }
+  seed: { description: Replay seed, required: true }
+  policy: { description: Reward policy JSON (violations fail the check), required: false, default: "" }
+  subdir: { description: Scorer directory inside the repository, required: false, default: "" }
+  adapter: { description: Adapter folder overlaid on each revision, required: false, default: "" }
+  base: { description: Base commit, required: false, default: "" }
+  head: { description: Proposed commit, required: false, default: "" }
+outputs:
+  status: { description: Run status, value: "${{ steps.replay.outputs.status }}" }
+runs:
+  using: composite
+  steps:
+    - name: Install Steech engine (pinned)
+      shell: bash
+      run: |
+        python -m pip install --quiet -r "$GITHUB_ACTION_PATH/engine/requirements.lock"
+        python -m pip install --quiet --no-deps "$GITHUB_ACTION_PATH/engine"
+    - name: Replay base and proposed revisions
+      id: replay
+      shell: bash
+      # Inputs travel through env, never interpolated into the script. No secrets are passed;
+      # the engine also rebuilds the worker environment from scratch and adds rlimits and,
+      # where permitted, an empty network namespace.
+      env:
+        IN_DATASET: ${{ inputs.dataset }}
+        IN_STATE: ${{ inputs.state }}
+        IN_CONFIG: ${{ inputs.config }}
+        IN_SEED: ${{ inputs.seed }}
+        IN_POLICY: ${{ inputs.policy }}
+        IN_SUBDIR: ${{ inputs.subdir }}
+        IN_ADAPTER: ${{ inputs.adapter }}
+        IN_BASE: ${{ inputs.base || github.event.pull_request.base.sha }}
+        IN_HEAD: ${{ inputs.head || github.event.pull_request.head.sha }}
+        IN_PR: ${{ github.event.pull_request.number }}
+      run: |
+        args=(ci --repo "$GITHUB_WORKSPACE" --base "$IN_BASE" --proposed "$IN_HEAD"
+              --dataset "$IN_DATASET" --state "$IN_STATE" --config "$IN_CONFIG" --seed "$IN_SEED"
+              --run-id "pr-${IN_PR:-local}" --out steech-report.json --summary "$GITHUB_STEP_SUMMARY")
+        [ -n "$IN_POLICY" ] && args+=(--policy "$IN_POLICY")
+        [ -n "$IN_SUBDIR" ] && args+=(--subdir "$IN_SUBDIR")
+        [ -n "$IN_ADAPTER" ] && args+=(--adapter "$IN_ADAPTER")
+        set +e; steech "${args[@]}"; code=$?; set -e
+        echo "status=$(python -c 'import json;print(json.load(open("steech-report.json"))["status"])')" >> "$GITHUB_OUTPUT"
+        exit $code
+    - name: Upload report
+      if: always()
+      uses: actions/upload-artifact@v4
+      with: { name: steech-report, path: steech-report.json, if-no-files-found: ignore }
