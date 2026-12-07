@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "steech"
+version = "0.1.0"
+description = "Steech Niner replay engine: compare Bittensor scorer revisions on identical recorded work."
+requires-python = ">=3.10"
+license = { text = "MIT" }
+# Exact pins live in requirements.lock; the replay bundle records the versions actually used.
+dependencies = ["numpy==2.1.3", "pytest==8.3.4"]
+
+[project.scripts]
+steech = "steech.cli:main"
+
+[tool.setuptools]
+packages = ["steech"]
+
+[tool.setuptools.package-data]
+steech = ["*.json"]
