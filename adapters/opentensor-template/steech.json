@@ -1,0 +1,17 @@
+{
+  "entry": "steech_adapter:replay",
+  "rank": "steech_adapter:rank",
+  "packages": ["numpy"],
+  "integration": {
+    "name": "opentensor/bittensor-subnet-template",
+    "kind": "upstream",
+    "label": "Upstream template validator, not a registered subnet",
+    "upstream": "https://github.com/opentensor/bittensor-subnet-template",
+    "license": "MIT",
+    "upstream_commit": "539b77c30d60dea236ab1c48a3bde7f495caf516",
+    "entry_points": [
+      "template/validator/reward.py:get_rewards",
+      "template/base/validator.py:BaseValidatorNeuron.update_scores"
+    ]
+  }
+}
