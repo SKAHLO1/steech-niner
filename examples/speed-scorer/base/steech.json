@@ -1,0 +1,14 @@
+{
+  "entry": "speed_scorer.validator:replay",
+  "rank": "speed_scorer.validator:rank",
+  "packages": [],
+  "integration": {
+    "name": "speed-scorer",
+    "kind": "demo-fixture",
+    "label": "Demo fixture, not a registered subnet",
+    "task": "doubling task from opentensor/bittensor-subnet-template",
+    "upstream": "opentensor/bittensor-subnet-template",
+    "upstream_commit": "539b77c30d60dea236ab1c48a3bde7f495caf516",
+    "ported": "update_scores (EMA) and set_weights (L1 normalization) from template/base/validator.py"
+  }
+}

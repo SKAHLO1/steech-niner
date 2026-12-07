@@ -1,0 +1,7 @@
+{
+  "timeout_ms": 1000,
+  "quality_weight": 0.3,
+  "speed_weight": 0.7,
+  "moving_average_alpha": 0.1,
+  "sample_size": 50
+}

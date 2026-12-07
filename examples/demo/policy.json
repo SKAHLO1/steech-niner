@@ -1,0 +1,9 @@
+{
+  "id": "valid-outranks-empty",
+  "title": "A valid response must outrank an empty response on the same task.",
+  "task_kind": "double",
+  "oracle": "doubling",
+  "higher": "valid",
+  "lower": "empty",
+  "measure": "step_reward"
+}
